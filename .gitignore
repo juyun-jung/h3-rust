@@ -1,0 +1,14 @@
+/target/
+*.safetensors
+*.mp4
+*.wav
+*.png
+*.webp
+*.gif
+.DS_Store
+*.bak*
+prompt.txt
+preview/
+out/
+NOTES.md
+mac-git-main.toml

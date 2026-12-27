@@ -1,0 +1,38 @@
+[package]
+name = "h3_rust"
+version = "0.1.0"
+edition = "2024"
+description = "Pure-Rust MLX runtime for MiniMax-H3 (33B DiT + Qwen3-VL + Video/Audio VAE) on Apple Silicon"
+license = "Apache-2.0"
+readme = "README.md"
+
+[dependencies]
+mlx-rs = { version = "0.34.0", default-features = false, features = ["safetensors"] }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+
+[profile.release]
+debug = false
+
+[features]
+# Mac: Metal + Accelerate (the default). Linux CPU box test: --no-default-features.
+default = ["metal"]
+metal = ["mlx-rs/metal", "mlx-rs/accelerate"]
+
+[[bin]]
+name = "h3-gen"
+path = "src/bin/h3_gen.rs"
+
+[[bin]]
+name = "h3-decode"
+path = "src/bin/h3_decode.rs"
+
+[[bin]]
+name = "h3-upscale"
+path = "src/bin/h3_upscale.rs"
+
+[[bin]]
+name = "h3-cond"
+path = "src/bin/h3_cond.rs"
