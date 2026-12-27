@@ -153,7 +153,22 @@ H3_CACHE_MB=0 ./target/release/h3-gen \
 
 ## 실측 벤치마크 (Apple M3 Pro, 18 GB 통합 메모리)
 
-*측정 대기 중 — GPU 유휴 시 **Apple M3 Pro (18 GB 통합 메모리)** 환경에서 `h3-gen` 프로세스 단독 측정치(단계별 소요 시간, MLX active/peak, OS RSS 평균/피크)로 업데이트 예정입니다.*
+*아래의 모든 실측 소요 시간 및 메모리 수치는 **Apple M3 Pro (18 GB 통합 메모리)** 환경에서 **`h3-gen` 프로세스 단독**으로 측정했습니다(타 앱·IDE 제외, `0.5s` 간격 **`10,957` 샘플**).*
+
+### 1단계 I2V 실측 (`1344×768 · 124프레임 / 5초 · 9스텝`, `lcm`, VSA SIMD-MMA)
+실행 옵션: `H3_CACHE_MB=0 h3-gen --checkpoint ~/models/MiniMax-H3/FL2VA --image input.png --height 768 --width 1344 --duration 5 --steps 9 --sampler lcm --prefetch --vsaf --vsa-keep 0.20 --vsa-dense-blocks 0,1 --seed 42 -o out.mp4`.  
+패킹 시퀀스: **`39,738` 토큰** (`1,020` 텍스트 + `1,008` 조건), 희소 어텐션 `384`회 + 밀집 `16`회 (스트리밍 블록 `400`개, OS `pread` 선읽기 `161.2 GB`).
+
+| 단계 | 소요 시간 | MLX Active | MLX Peak | OS RSS 평균 | OS RSS 피크 |
+|---|---:|---:|---:|---:|---:|
+| 조건 인코딩 (Qwen3-VL 비전 `1.6s` + 50층 `13.1s` + VAE 인코더) | `19.9s` | — | — | `0.73 GB` | `1.99 GB` |
+| AdaLN `ModulationCache` (16 timesteps) | `0.1s` | — | — | — | — |
+| DiT (`lcm`, 8회 forward, `648.7s/step`, `chunk=4096`) | `5189.4s` | `1.07–1.08 GB` | `8.82 GB` | `1.13 GB` | `1.31 GB` |
+| Video VAE (`Bfloat16`, `H3_VAE_BATCH=6`, 196타일) | `374.9s` | — | `6.91 GB` | `0.12 GB` | `0.71 GB` |
+| Audio VAE (32 kHz 스테레오) + MP4 먹싱 | `3.3s` | — | `3.39 GB` | `0.22 GB` | `0.48 GB` |
+| **전체 합계 (`1344×768 · 124f`, 5.2초 영상, `5.24 MiB` MP4)** | **`5587.6s (1시간 33분 08초)`** | **`1.07 GB` (DiT)** | **`8.82 GB`** | **`1.06 GB`** | **`1.99 GB`** |
+
+> Apple Silicon에서 Metal GPU 버퍼는 `ps` RSS가 아니라 MLX `active`/`peak`에 집계됩니다. **33B DiT + Qwen3-VL-32B**를 원본 `1344×768 · 124f`(`39,738` 토큰)로 실행해도 실제 통합 메모리 피크는 **`8.82 GB`**에 불과합니다.
 
 ## 라이선스 및 출처 고지
 

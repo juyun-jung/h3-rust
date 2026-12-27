@@ -153,7 +153,22 @@ H3_CACHE_MB=0 ./target/release/h3-gen \
 
 ## Measured Benchmarks (Apple M3 Pro, 18 GB Unified Memory)
 
-*Pending — will be updated with exclusive `h3-gen` process measurements (stage timings, MLX active/peak, OS RSS avg/peak) on **Apple M3 Pro with 18 GB unified memory**.*
+*All measured timings and memory figures below were recorded on **Apple M3 Pro with 18 GB unified memory**, measuring **exclusively the `h3-gen` process** (excludes IDE/other apps): **10,957 samples @ 0.5s**.*
+
+### Single-Stage I2V Run (`1344×768 · 124f / 5s · 9 steps`, `lcm`, VSA SIMD-MMA)
+Command flags: `H3_CACHE_MB=0 h3-gen --checkpoint ~/models/MiniMax-H3/FL2VA --image input.png --height 768 --width 1344 --duration 5 --steps 9 --sampler lcm --prefetch --vsaf --vsa-keep 0.20 --vsa-dense-blocks 0,1 --seed 42 -o out.mp4`.  
+Packed sequence: **`39,738` tokens** (`1,020` text + `1,008` condition), `384` sparse + `16` dense attention calls (`400` blocks streamed, `161.2 GB` prefetched via OS `pread`).
+
+| Stage | Elapsed | MLX Active | MLX Peak | OS RSS Avg | OS RSS Peak |
+|---|---:|---:|---:|---:|---:|
+| Conditioning (Qwen3-VL vision `1.6s` + 50L `13.1s` + VAE enc) | `19.9s` | — | — | `0.73 GB` | `1.99 GB` |
+| AdaLN `ModulationCache` (16 timesteps) | `0.1s` | — | — | — | — |
+| DiT (`lcm`, 8 forwards, `648.7s/step`, `chunk=4096`) | `5189.4s` | `1.07–1.08 GB` | `8.82 GB` | `1.13 GB` | `1.31 GB` |
+| Video VAE (`Bfloat16`, `H3_VAE_BATCH=6`, 196 tiles) | `374.9s` | — | `6.91 GB` | `0.12 GB` | `0.71 GB` |
+| Audio VAE (32 kHz stereo) + MP4 mux | `3.3s` | — | `3.39 GB` | `0.22 GB` | `0.48 GB` |
+| **Total (`1344×768 · 124f`, 5.2s clip, `5.24 MiB` MP4)** | **`5587.6s (1h 33m 08s)`** | **`1.07 GB` (DiT)** | **`8.82 GB`** | **`1.06 GB`** | **`1.99 GB`** |
+
+> On Apple Silicon, Metal GPU buffers are accounted in MLX `active`/`peak` (not `ps` RSS). Even running a **33B DiT + Qwen3-VL-32B** over **`39,738` tokens** at native `1344×768 × 124f`, real unified memory peaks at just **`8.82 GB`**.
 
 ## License & Acknowledgments
 
